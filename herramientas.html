@@ -1,0 +1,1585 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Herramientas Telgopor</title>
+  <style>
+    :root {
+      --bg-light: #f0f4f7;
+      --bg-panel: #ffffff;
+      --text-dark: #333;
+      --text-muted: #666;
+      --green-main: #2ecc71;
+      --green-dark: #27ae60;
+      --border: #e0e6e9;
+      --shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+      --danger: #e74c3c;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    body { margin:0; background:var(--bg-light); color:var(--text-dark); min-height:100vh; padding-top:140px; }
+
+    /* Nueva estructura con sidebar */
+    .app-layout {
+      display: flex;
+      max-width: 1200px;
+      margin: 20px auto;
+      padding: 0 24px;
+      gap: 20px;
+    }
+
+    /* Estilos para el nuevo banner */
+    .banner {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 80px;
+      background: linear-gradient(to right, var(--green-main), var(--green-dark));
+      color: white;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      z-index: 1000;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 15px;
+    }
+    .banner-title {
+      font-size: 28px;
+      font-weight: bold;
+      letter-spacing: 2px;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+    }
+    .banner img {
+        height: 60px;
+        width: auto;
+        border-radius: 50%;
+    }
+
+    /* Notificacion de pendientes */
+    .pending-notification {
+        position: fixed;
+        top: 80px;
+        left: 0;
+        width: 100%;
+        background-color: var(--warn);
+        color: white;
+        text-align: center;
+        padding: 10px;
+        z-index: 999;
+        font-weight: bold;
+        display: none; /* Se mostrará con JavaScript */
+        animation: blink-animation 1.5s infinite;
+        font-size: 1.1em;
+        box-shadow: 0 0 15px var(--warn);
+    }
+
+    @keyframes blink-animation {
+        0% { background-color: var(--warn); transform: scale(1); box-shadow: 0 0 15px var(--warn); }
+        50% { background-color: var(--danger); transform: scale(1.01); box-shadow: 0 0 20px var(--danger); }
+        100% { background-color: var(--warn); transform: scale(1); box-shadow: 0 0 15px var(--warn); }
+    }
+
+    /* Navegación lateral */
+    .controls-nav {
+      flex: 0 0 220px;
+      background: var(--bg-panel);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .controls-nav img {
+        width: 100%;
+        max-width: 180px;
+        height: auto;
+        margin-top: 20px;
+        border-radius: 8px;
+    }
+    
+    .content-area {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .btn { padding:12px 18px; border:none; border-radius:8px; cursor:pointer; font-weight:600; text-align: left; transition: transform 0.2s, background 0.2s, color 0.2s; }
+    .btn-green{background:var(--green-main);color:#fff}.btn-green:hover{background:var(--green-dark)}.btn-light{background:var(--bg-light);color:var(--text-muted)}
+    .nav-btn.active { background: var(--green-main); color: white; transform: translateX(8px); }
+    .nav-btn:hover:not(.active) { background: #e9eef2; transform: translateX(4px); }
+    .nav-btn span { margin-right: 8px; }
+
+    .card { background:var(--bg-panel); border:1px solid var(--border); border-radius:12px; padding:20px; box-shadow:var(--shadow); display:none }
+    .card.active { display:block; }
+    .card-title { font-size:22px; font-weight:bold; color:var(--green-main); margin-bottom:20px; text-align:center }
+    .form-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:15px }
+    .field { display:flex; flex-direction:column; gap:6px }
+    input,select,textarea{padding:8px;border-radius:6px;border:1px solid var(--border)}
+    .item-card{background:var(--bg-light);border:1px solid var(--border);border-radius:8px;padding:15px;margin-bottom:15px}
+    .item-card h3{margin:0 0 10px;font-size:16px;color:var(--green-main)}
+    .pill{font-size:12px;padding:4px 8px;border-radius:6px;border:1px solid var(--border);display:inline-block;margin-top:6px}
+    .pill.warn{border-color:var(--warn);color:var(--warn)}
+    .pill.ok{border-color:var(--green-main);color:var(--green-main)}
+    .checkbox{font-size:12px;color:var(--text-muted);margin-top:4px}
+    .result-card { background:var(--bg-light); border:1px solid var(--border); border-radius:12px; padding:15px; margin-top:15px; text-align:center }
+    .result-value{font-size:22px;font-weight:bold}
+    .drawing-container {display:flex;justify-content:center;margin-top:20px}
+    #cutting-canvas{background:white;border:1px solid var(--border);border-radius:8px}
+    .history-item{background:#fafafa;border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:10px; position:relative; }
+    .history-item-delete { position: absolute; top: 8px; right: 8px; background: none; border: none; font-size: 1.2em; cursor: pointer; color: var(--danger); font-weight: bold; }
+    .history-controls { display: flex; justify-content: flex-end; margin-bottom: 20px; }
+    .btn-danger { background: var(--danger); color: white; }
+
+    /* Nuevos estilos para los botones flotantes */
+    .floating-btns { position: fixed; top: 0; right: 0; display: flex; flex-direction: row; gap: 10px; z-index: 1001; margin-top: 18px; margin-right: 20px; align-items: center; }
+    .floating-btn { background: var(--bg-panel); color: var(--text-dark); border: none; border-radius: 8px; padding: 8px 12px; box-shadow: var(--shadow); cursor: pointer; display: flex; flex-direction: row; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; text-decoration: none; }
+    .floating-btn:hover { background: #e9eef2; }
+    .floating-btn .icon { margin-right: 8px; }
+
+    /* Estilos del panel superpuesto */
+    .overlay-panel {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.6);
+        z-index: 1002;
+        display: none;
+        justify-content: center;
+        align-items: center;
+    }
+    .panel-content {
+        background: var(--bg-panel);
+        border-radius: 12px;
+        padding: 30px;
+        box-shadow: var(--shadow);
+        width: 90%;
+        max-width: 600px;
+        transform: translateY(-100%);
+        transition: transform 0.4s ease-out;
+        position: relative;
+    }
+    .overlay-panel.active .panel-content {
+        transform: translateY(0);
+    }
+    .close-btn {
+        position: absolute;
+        top: 15px;
+        right: 15px;
+        font-size: 24px;
+        cursor: pointer;
+        color: var(--text-muted);
+    }
+
+    /* Estilos para el nuevo modal de confirmación */
+    .confirmation-modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      z-index: 2000;
+      display: none;
+      justify-content: center;
+      align-items: center;
+    }
+    .confirmation-content {
+      background: white;
+      padding: 30px;
+      border-radius: 12px;
+      text-align: center;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+      max-width: 400px;
+      width: 90%;
+      position: relative;
+    }
+    .confirmation-content h4 {
+      margin-top: 0;
+      font-size: 1.4em;
+      color: var(--danger);
+    }
+    .confirmation-content p {
+      color: var(--text-dark);
+      margin: 15px 0 25px;
+    }
+    .confirmation-content .actions {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+    }
+    .confirmation-content .actions .btn {
+      flex: 1;
+      text-align: center;
+    }
+    .confirmation-modal.show {
+        display: flex;
+    }
+
+
+    .bag-fields { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); }
+
+    /* Estilos del calendario de pedidos */
+    .calendar { width: 100%; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-top: 20px; }
+    .calendar-header { display: flex; justify-content: space-between; align-items: center; padding: 15px; background: var(--bg-light); border-bottom: 1px solid solid var(--border); }
+    .calendar-header h3 { margin: 0; font-size: 1.2em; }
+    .calendar-nav-btn { background: none; border: none; font-size: 1.5em; cursor: pointer; color: var(--text-muted); }
+    .weekdays { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-weight: bold; padding: 10px 0; background: var(--bg-light); border-bottom: 1px solid var(--border); }
+    .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; padding: 10px; }
+    .day { text-align: center; padding: 10px; border-radius: 8px; cursor: pointer; transition: background-color 0.2s; position: relative; }
+    .day:not(.is-disabled):hover { background: #f0f0f0; }
+    .day.is-today { background: var(--green-main); color: white; font-weight: bold; }
+    .day.is-disabled { color: var(--text-muted); cursor: not-allowed; opacity: 0.5; }
+    .pedido-marker { position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%); width: 6px; height: 6px; border-radius: 50%; }
+    .pedido-marker.pendiente { background: var(--danger); }
+    .pedido-marker.en-proceso { background: #3498db; }
+    .pedido-marker.entregado { background: var(--green-main); }
+    .pedido-marker.completado { background: var(--text-muted); }
+    
+    .pedido-list { margin-top: 20px; }
+    .pedido-item {
+      background: var(--bg-light);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 15px;
+      margin-bottom: 10px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .pedido-item h4 { margin: 0; color: var(--green-main); }
+    .pedido-item p { margin: 0; }
+    .pedido-item .status { font-weight: bold; }
+    .pedido-item .status.pendiente { color: var(--danger); }
+    .pedido-item .status.en-proceso { color: #3498db; }
+    .pedido-item .status.entregado { color: var(--green-main); }
+    .pedido-item .status.completado { color: var(--text-muted); }
+    .pedido-item.pendiente { border-left: 4px solid var(--danger); }
+    .pedido-item.en-proceso { border-left: 4px solid #3498db; }
+    .pedido-item.entregado { border-left: 4px solid var(--green-main); }
+    .pedido-item.completado { border-left: 4px solid var(--text-muted); }
+
+    .pedido-item .actions, .client-item .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .action-btn {
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fefefe;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+    .action-btn:hover {
+      background: #e9eef2;
+    }
+    .action-btn-danger {
+      background-color: var(--danger);
+      color: white;
+      border-color: var(--danger);
+    }
+    .action-btn-danger:hover {
+      background-color: #c0392b;
+    }
+  </style>
+</head>
+<body>
+  <div class="banner">
+    <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQpQoyzJbJ6JX3m-sSc0HuoXRkZdyqN8d964w&s" alt="Logo de Telgopor">
+    <h1 class="banner-title">Herramientas Telgopor</h1>
+    <div class="floating-btns">
+        <a href="https://www.bna.com.ar/Personas" target="_blank" class="floating-btn" id="dollarBtn">
+            <span class="icon">💲</span>
+            <div>
+                <span>Dólar Oficial</span>
+                <span id="dollarValue">Cargando...</span>
+            </div>
+            <span class="refresh-icon" id="refreshDollarBtn">🔄</span>
+        </a>
+        <a href="https://mail.google.com" target="_blank" class="floating-btn">📧 Gmail</a>
+        <button class="floating-btn" id="fleteBtn">
+            <span class="icon">🚚</span> Flete
+        </button>
+    </div>
+  </div>
+
+  <div id="pending-notification" class="pending-notification"></div>
+
+  <div class="app-layout">
+    <nav class="controls-nav">
+      <button class="nav-btn btn btn-green active" data-target="pedidos">📦 Pedidos</button>
+      <button class="nav-btn btn btn-light" data-target="clientes">👥 Clientes</button>
+      <button class="nav-btn btn btn-light" data-target="listones">📏 Listones</button>
+      <button class="nav-btn btn btn-light" data-target="volumen">📦 Volumen</button>
+      <button class="nav-btn btn btn-light" data-target="granulado">♻️ Granulado</button>
+      <button class="nav-btn btn btn-light" data-target="media-cana">📐 Media Caña</button>
+      <button class="nav-btn btn btn-light" data-target="eifs">🧱 EIFS</button>
+      <button class="nav-btn btn btn-light" data-target="flete">🚚 Flete</button>
+      <button class="nav-btn btn btn-light" data-target="embalajes">📦 Embalajes</button>
+      <button class="nav-btn btn btn-light" data-target="concrehaus">🏠 Concre Haus</button>
+      <button class="nav-btn btn btn-light" data-target="isolteco">🧱 ISOLTECO</button>
+      <button class="nav-btn btn btn-light" data-target="isocret">🧱 ISOCRET</button>
+      <button class="nav-btn btn btn-light" data-target="historial">📄 Historial</button>
+      <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQpQoyzJbJ6JX3m-sSc0HuoXRkZdyqN8d964w&s" alt="Logo de Telgopor">
+    </nav>
+
+    <div class="content-area">
+      <section id="pedidos" class="card active">
+        <h2 class="card-title">Gestión de Pedidos</h2>
+        <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+            <div class="field"><label>Cliente</label><input type="text" id="pedidoCliente" list="clientList" placeholder="Escribe o elige un cliente"></div>
+            <datalist id="clientList"></datalist>
+            <div class="field"><label>Teléfono</label><input type="tel" id="pedidoTelefono" placeholder="549351..."></div>
+            <div class="field"><label>Descripción</label><input type="text" id="pedidoDescripcion"></div>
+            <div class="field"><label>Fecha de entrega</label><input type="date" id="pedidoFecha"></div>
+            <div class="field">
+                <label>Estado</label>
+                <select id="pedidoEstado">
+                    <option value="pendiente">Pendiente</option>
+                    <option value="en-proceso">En Proceso</option>
+                    <option value="entregado">Entregado</option>
+                    <option value="completado">Completado</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>Urgencia</label>
+                <select id="pedidoUrgencia">
+                    <option value="baja">Baja</option>
+                    <option value="media">Media</option>
+                    <option value="alta">Alta</option>
+                </select>
+            </div>
+        </div>
+        <div style="margin-top: 20px; display: flex; gap: 10px;">
+            <button id="addPedidoBtn" class="btn btn-green">Agregar Pedido</button>
+        </div>
+
+        <div class="calendar" id="calendar">
+          <div class="calendar-header">
+            <button class="calendar-nav-btn" id="prevMonthBtn"><</button>
+            <h3 id="currentMonthYear"></h3>
+            <button class="calendar-nav-btn" id="nextMonthBtn">></button>
+          </div>
+          <div class="weekdays">
+            <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span>
+          </div>
+          <div class="days" id="daysGrid"></div>
+        </div>
+
+        <div class="pedido-list">
+            <h3>Pedidos del Mes</h3>
+            <div id="pedidosList"></div>
+        </div>
+      </section>
+
+      <section id="clientes" class="card">
+        <h2 class="card-title">Gestión de Clientes</h2>
+        <div class="form-grid">
+            <div class="field"><label>Nombre</label><input type="text" id="clientName"></div>
+            <div class="field"><label>Teléfono</label><input type="tel" id="clientPhone" placeholder="549351..."></div>
+            <div class="field" style="grid-column: span 2;"><label>Descripción</label><textarea id="clientDescription"></textarea></div>
+            <div class="field" style="grid-column: span 2;"><label>Mensaje para WhatsApp</label><textarea id="clientMessage" rows="4"></textarea></div>
+        </div>
+        <div style="margin-top: 20px; display: flex; gap: 10px;">
+            <button id="addClientBtn" class="btn btn-green">Agregar Cliente</button>
+            <button id="cancelEditClientBtn" class="btn btn-light" style="display: none;">Cancelar Edición</button>
+        </div>
+        <hr style="margin: 20px 0; border: none; border-top: 1px solid var(--border);">
+        <div class="field">
+            <label for="clientSearch">Buscar cliente:</label>
+            <input type="text" id="clientSearch" placeholder="Nombre o Teléfono">
+        </div>
+        <div id="clientList" style="margin-top: 20px;"></div>
+      </section>
+
+      <section id="listones" class="card">
+        <h2 class="card-title">Calculadora de Listones</h2>
+        <div class="form-grid">
+          <div class="field"><label>Cantidad</label><input type="number" id="qty"></div>
+          <div class="field"><label>Ancho (mm)</label><input type="number" id="w"></div>
+          <div class="field"><label>Largo (mm)</label><input type="number" id="l"></div>
+          <div class="field"><label><input type="checkbox" id="rot" checked> Rotación 90°</label></div>
+        </div>
+        <div style="margin-top: 20px; display: flex; gap: 10px;">
+          <button id="calcBtn" class="btn btn-green">Calcular</button>
+        </div>
+        <div class="result-card"><h4>Listones por plancha</h4><div class="result-value" id="lpp">—</div></div>
+        <div class="result-card"><h4>Planchas necesarias</h4><div class="result-value" id="pn">—</div></div>
+        <div class="drawing-container"><canvas id="cutting-canvas" width="300" height="300"></canvas></div>
+      </section>
+
+      <section id="volumen" class="card">
+        <h2 class="card-title">Calculadora de Volumen</h2>
+        <p>Calcula el volumen y peso a partir de las dimensiones de los ítems o la cantidad de bolsas.</p>
+
+        <div style="margin-bottom: 20px;">
+            <label>Seleccionar modo de cálculo:</label>
+            <select id="volumenCalcMode" style="margin-left: 10px;">
+                <option value="by-dimensions">Calcular por Dimensiones</option>
+                <option value="by-bags">Calcular por Cantidad de Bolsas</option>
+            </select>
+        </div>
+
+        <div id="volumenByDimensions">
+            <div id="items"></div>
+            <div style="margin-top: 20px; display: flex; gap: 10px;">
+                <button id="addItem" class="btn btn-green">Agregar ítem</button>
+            </div>
+            <div class="result-card"><h4>Volumen de ítems (m³)</h4><div class="result-value" id="totalM3Items">0.000</div></div>
+            <div class="result-card"><h4>Peso Total (kg)</h4><div class="result-value" id="totalPeso">0.00</div></div>
+        </div>
+        
+        <div id="volumenByBags" style="display: none;">
+            <div class="form-grid">
+                <div class="field"><label>Bolsas Verdes (110L)</label><input type="number" id="greenBags" value="0" min="0"></div>
+                <div class="field"><label>Bolsas Azules (185L)</label><input type="number" id="blueBags" value="0" min="0"></div>
+                <div class="field"><label>Bolsas ISOCRET</label><input type="number" id="isocretBagsQty" value="0" min="0"></div>
+            </div>
+            <div style="margin-top: 20px; display: flex; gap: 10px;">
+                <button id="calcBagsVolumeBtn" class="btn btn-green">Calcular Volumen</button>
+            </div>
+            <div class="result-card"><h4>Volumen Total (m³)</h4><div class="result-value" id="totalM3Bags">0.000</div></div>
+        </div>
+
+      </section>
+
+      <section id="granulado" class="card">
+        <h2 class="card-title">Calculadora de Granulado</h2>
+        <p>Calcula la cantidad de bolsas de granulado que necesitas a partir del área y el espesor de la carga.</p>
+        <div class="form-grid">
+            <div class="field">
+                <label>Área (m²)</label>
+                <input type="number" id="areaM2" value="0" min="0">
+            </div>
+            <div class="field">
+                <label>Espesor Mínimo (cm)</label>
+                <input type="number" id="minThickness" value="0" min="0">
+            </div>
+            <div class="field">
+                <label>Espesor Máximo (cm)</label>
+                <input type="number" id="maxThickness" value="0" min="0">
+            </div>
+        </div>
+        <div style="margin-top: 20px; display: flex; gap: 10px;">
+            <button id="calcBagsFromAreaBtn" class="btn btn-green">Calcular Bolsas</button>
+        </div>
+        <div class="result-card"><h4>Espesor Promedio (cm)</h4><div class="result-value" id="totalEspesorPromedio">0.00</div></div>
+        <div class="result-card"><h4>Volumen Calculado (m³)</h4><div class="result-value" id="totalVolumenCalculado">0.000</div></div>
+        <div class="result-card"><h4>Bolsas Verdes (110L)</h4><div class="result-value" id="bagsGreen">0</div></div>
+        <div class="result-card"><h4>Bolsas Azules (185L)</h4><div class="result-value" id="bagsBlue">0</div></div>
+      </section>
+
+      <section id="media-cana" class="card">
+        <h2 class="card-title">Calculadora Media Caña</h2>
+        <div id="mcItems"></div>
+        <div style="margin-top: 20px; display: flex; gap: 10px;">
+          <button id="addMCItem" class="btn btn-green">Agregar ítem</button>
+        </div>
+        <div class="result-card"><h4>Volumen Total (m³)</h4><div class="result-value" id="volMC">0.000</div></div>
+        <div class="result-card"><h4>Peso Total (kg)</h4><div class="result-value" id="pesoMC">0.00</div></div>
+      </section>
+
+      <section id="eifs" class="card">
+        <h2 class="card-title">Calculadora EIFS</h2>
+        <div class="form-grid">
+          <div class="field"><label>M² de Muros</label><input type="number" id="eifsArea"></div>
+          <div class="field"><label>Metros lineales Esquineros</label><input type="number" id="eifsCorners"></div>
+          <div class="field"><label>Metros lineales Perfiles de Arranque</label><input type="number" id="eifsStartProfiles"></div>
+        </div>
+        <div style="margin-top: 20px; display: flex; gap: 10px;">
+          <button id="calcEifsBtn" class="btn btn-green">Calcular</button>
+        </div>
+        <div class="result-card"><h4>Planchas (m²)</h4><div class="result-value" id="eifsPlanchas">—</div></div>
+        <div class="result-card"><h4>Malla de Fibra de Vidrio (m²)</h4><div class="result-value" id="eifsMalla">—</div></div>
+        <div class="result-card"><h4>Adhesivo base (kg)</h4><div class="result-value" id="eifsAdhesivo">—</div></div>
+        <div class="result-card"><h4>Tacos de fijación (unidades)</h4><div class="result-value" id="eifsTacos">—</div></div>
+      </section>
+
+      <section id="flete" class="card">
+        <h2 class="card-title">Calculadora de Flete</h2>
+        <div class="form-grid">
+          <div class="field"><label>Volumen Total (m³)</label><input type="number" id="fleteVolumen"></div>
+          <div class="field"><label>Dirección de Destino</label><input type="text" id="fleteDireccionB"></div>
+        </div>
+        <div style="margin-top: 20px; display: flex; gap: 10px;">
+          <button id="calcFleteBtn" class="btn btn-green">Calcular</button>
+          <button id="openMapsBtn" class="btn btn-light">Ver en Google Maps</button>
+        </div>
+        <div class="result-card"><h4>Costo Estimado</h4><div class="result-value" id="fleteCosto">—</div></div>
+      </section>
+
+      <section id="embalajes" class="card">
+        <h2 class="card-title">Calculadora de Embalajes</h2>
+        <div id="bagItems"></div>
+        <div style="margin-top: 20px; display: flex; gap: 10px;">
+          <button id="addBagItem" class="btn btn-green">Agregar ítem</button>
+          <button id="clearBagItems" class="btn btn-danger">Limpiar</button>
+        </div>
+        <div class="result-card"><h4>Peso Total (kg)</h4><div class="result-value" id="totalBagPeso">0.00</div></div>
+        <div class="result-card"><h4>Peso de Muestra (kg)</h4><div class="result-value" id="totalBagPesoMuestra">0.00</div></div>
+        <div class="result-card"><h4>Código de Corte</h4><textarea id="cuttingCode" rows="5" style="width: 100%; margin-top: 10px;"></textarea></div>
+        <div style="margin-top: 20px; display: flex; gap: 10px;">
+            <button id="exportToDxf" class="btn btn-green">Generar DXF</button>
+            <button id="copyToClipboard" class="btn btn-light">Copiar al Portapapeles</button>
+        </div>
+      </section>
+
+      <section id="concrehaus" class="card">
+        <h2 class="card-title">Calculadora Concre Haus</h2>
+        
+        <div style="margin-bottom: 20px;">
+            <label>Seleccionar modo de cálculo:</label>
+            <select id="concrehausCalcMode" style="margin-left: 10px;">
+                <option value="by-area">Calcular por M² de Muro</option>
+                <option value="by-panels">Calcular por Cantidad de Paneles</option>
+            </select>
+        </div>
+
+        <div id="concrehausByArea" class="form-grid">
+            <div class="field"><label>M² de muro</label><input type="number" id="concrehausArea"></div>
+        </div>
+        
+        <div id="concrehausByPanels" class="form-grid" style="display: none;">
+            <div class="field"><label>Cantidad de Paneles</label><input type="number" id="concrehausPanelQty"></div>
+        </div>
+
+        <div class="form-grid" style="margin-top: 20px;">
+            <div class="field"><label>Largo del panel (mm)</label><input type="number" id="concrehausLargo" value="2700"></div>
+            <div class="field"><label>Ancho del panel (mm)</label><input type="number" id="concrehausAncho" value="1200"></div>
+            <div class="field"><label>Espesor del panel (mm)</label><input type="number" id="concrehausEspesor" value="100"></div>
+            <div class="field"><label>Densidad (kg/m³)</label><input type="number" id="concrehausDensidad" value="15"></div>
+        </div>
+        
+        <div style="margin-top: 20px; display: flex; gap: 10px;">
+          <button id="calcConcrehausBtn" class="btn btn-green">Calcular</button>
+        </div>
+        
+        <div class="result-card"><h4>Paneles Necesarios</h4><div class="result-value" id="concrehausPanels">—</div></div>
+        <div class="result-card"><h4>Volumen Total (m³)</h4><div class="result-value" id="concrehausVolumen">—</div></div>
+        <div class="result-card"><h4>Peso Total (kg)</h4><div class="result-value" id="concrehausPeso">—</div></div>
+        <div class="result-card"><h4>Malla de Fibra de Vidrio (m²)</h4><div class="result-value" id="concrehausMalla">—</div></div>
+        <div class="result-card"><h4>Adhesivo base (kg)</h4><div class="result-value" id="concrehausAdhesivo">—</div></div>
+      </section>
+      
+      <section id="isolteco" class="card">
+          <h2 class="card-title">Calculadora ISOLTECO</h2>
+          <p>Calcula la cantidad de bolsas de ISOLTECO necesarias según la superficie y el espesor.</p>
+          <div class="form-grid">
+              <div class="field">
+                  <label for="isoltecoArea">Área (m²)</label>
+                  <input type="number" id="isoltecoArea" placeholder="Ej: 50" min="0">
+              </div>
+              <div class="field">
+                  <label for="isoltecoThickness">Espesor (cm)</label>
+                  <input type="number" id="isoltecoThickness" placeholder="Ej: 2.5" min="0" step="0.1">
+              </div>
+          </div>
+          <div style="margin-top: 20px; display: flex; gap: 10px;">
+              <button id="calcIsoltecoBtn" class="btn btn-green">Calcular</button>
+          </div>
+          <div class="result-card">
+              <h4>Bolsas de ISOLTECO necesarias</h4>
+              <div class="result-value" id="isoltecoBags">—</div>
+          </div>
+          <div class="result-card" style="margin-top: 10px;">
+              <h4>Detalles del cálculo</h4>
+              <p id="isoltecoExplanation" style="text-align: left; font-size: 0.9em; line-height: 1.4; color: var(--text-muted);"></p>
+          </div>
+      </section>
+
+      <section id="isocret" class="card">
+          <h2 class="card-title">Cotización ISOCRET</h2>
+          <p>Calcula la cantidad de bolsas de ISOCRET y el costo total en base a un área y espesor dados.</p>
+          <div class="form-grid">
+              <div class="field">
+                  <label for="isocretArea">Área (m²)</label>
+                  <input type="number" id="isocretArea" placeholder="Ej: 50" min="0">
+              </div>
+              <div class="field">
+                  <label for="isocretThickness">Espesor (cm)</label>
+                  <input type="number" id="isocretThickness" placeholder="Ej: 5" min="0" step="0.1">
+              </div>
+              <div class="field">
+                  <label for="isocretPrice">Precio por bolsa ($)</label>
+                  <input type="number" id="isocretPrice" placeholder="Ej: 10000" min="0" step="1">
+              </div>
+          </div>
+          <div style="margin-top: 20px; display: flex; gap: 10px;">
+              <button id="calcIsocretBtn" class="btn btn-green">Calcular</button>
+          </div>
+          <div class="result-card">
+              <h4>Bolsas de ISOCRET necesarias</h4>
+              <div class="result-value" id="isocretBags">—</div>
+          </div>
+          <div class="result-card">
+              <h4>Costo Total Estimado</h4>
+              <div class="result-value" id="isocretCost">—</div>
+          </div>
+          <div class="result-card" style="margin-top: 10px;">
+              <h4>Detalles del cálculo</h4>
+              <p id="isocretExplanation" style="text-align: left; font-size: 0.9em; line-height: 1.4; color: var(--text-muted);"></p>
+          </div>
+      </section>
+
+      <section id="historial" class="card">
+        <h2 class="card-title">Historial de Cálculos</h2>
+        <div class="history-controls">
+          <button id="clearHistoryBtn" class="btn btn-danger">Borrar Historial</button>
+        </div>
+        <div id="historyList"></div>
+      </section>
+    </div>
+  </div>
+
+  <div id="fleteOverlay" class="overlay-panel">
+    <div class="panel-content">
+      <span class="close-btn" id="closeFletePanel">×</span>
+      <h2 class="card-title">Calculadora de Flete</h2>
+      <div class="form-grid">
+        <div class="field"><label>Volumen Total (m³)</label><input type="number" id="fleteVolumenOverlay"></div>
+        <div class="field"><label>Dirección de Destino</label><input type="text" id="fleteDireccionBOverlay"></div>
+      </div>
+      <div style="margin-top: 20px; display: flex; gap: 10px;">
+        <button id="calcFleteOverlayBtn" class="btn btn-green">Calcular</button>
+        <button id="openMapsOverlayBtn" class="btn btn-light">Ver en Google Maps</button>
+      </div>
+      <div class="result-card"><h4>Costo Estimado</h4><div class="result-value" id="fleteCostoOverlay">—</div></div>
+    </div>
+  </div>
+
+  <div id="confirmationModal" class="confirmation-modal">
+    <div class="confirmation-content">
+      <h4 id="confirmTitle">¿Estás seguro?</h4>
+      <p id="confirmMessage">Esta acción no se puede deshacer.</p>
+      <div class="actions">
+        <button id="confirmYes" class="btn btn-danger">Sí, estoy seguro</button>
+        <button id="confirmNo" class="btn btn-light">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Variables globales para los datos
+    let clients = [];
+    let pedidos = [];
+    let history = [];
+    let mcHistory = [];
+    let bagHistory = [];
+    let pedidosCalendarData = {};
+    let pedidosList = [];
+
+
+    // Función genérica para mostrar el modal de confirmación
+    function showConfirmationModal(title, message, callback) {
+        const modal = document.getElementById('confirmationModal');
+        const modalTitle = document.getElementById('confirmTitle');
+        const modalMessage = document.getElementById('confirmMessage');
+        const confirmYesBtn = document.getElementById('confirmYes');
+        const confirmNoBtn = document.getElementById('confirmNo');
+
+        modalTitle.textContent = title;
+        modalMessage.textContent = message;
+        modal.classList.add('show');
+
+        const handleYes = () => {
+            modal.classList.remove('show');
+            confirmYesBtn.removeEventListener('click', handleYes);
+            confirmNoBtn.removeEventListener('click', handleNo);
+            callback(true);
+        };
+        const handleNo = () => {
+            modal.classList.remove('show');
+            confirmYesBtn.removeEventListener('click', handleYes);
+            confirmNoBtn.removeEventListener('click', handleNo);
+            callback(false);
+        };
+
+        confirmYesBtn.addEventListener('click', handleYes);
+        confirmNoBtn.addEventListener('click', handleNo);
+    }
+
+    // Navegación y secciones
+    const navBtns = document.querySelectorAll('.nav-btn');
+    const cards = document.querySelectorAll('.card');
+    const pedidosClientDatalist = document.getElementById('clientList');
+
+    navBtns.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            const clickedBtn = e.currentTarget;
+            const targetId = clickedBtn.dataset.target;
+
+            navBtns.forEach(navBtn => {
+                navBtn.classList.remove('active', 'btn-green');
+                navBtn.classList.add('btn-light');
+            });
+            clickedBtn.classList.add('active', 'btn-green');
+            clickedBtn.classList.remove('btn-light');
+
+            cards.forEach(card => {
+                if (card.id === targetId) {
+                    card.classList.add('active');
+                } else {
+                    card.classList.remove('active');
+                }
+            });
+        });
+    });
+
+
+    // Funcionalidad de la calculadora de Listones (no modificada)
+    document.getElementById('calcBtn').addEventListener('click', () => {
+        const w = parseInt(document.getElementById('w').value);
+        const l = parseInt(document.getElementById('l').value);
+        const qty = parseInt(document.getElementById('qty').value);
+        const rot = document.getElementById('rot').checked;
+
+        if (!w || !l || !qty) {
+            alert("Por favor, ingresa todos los valores.");
+            return;
+        }
+
+        const sheetWidth = 1000;
+        const sheetLength = 2000;
+
+        // Función para calcular piezas por plancha
+        function calculatePieces(sw, sl, cw, cl, rotation) {
+            let pieces = 0;
+            if (rotation) {
+                // Sin rotación
+                pieces += Math.floor(sw / cw) * Math.floor(sl / cl);
+                // Con rotación
+                pieces += Math.floor(sw / cl) * Math.floor(sl / cw);
+            } else {
+                pieces += Math.floor(sw / cw) * Math.floor(sl / cl);
+            }
+            return pieces;
+        }
+
+        let piecesPerSheet = calculatePieces(sheetWidth, sheetLength, w, l, rot);
+
+        if (rot) {
+            piecesPerSheet = Math.max(
+                Math.floor(sheetWidth / w) * Math.floor(sheetLength / l),
+                Math.floor(sheetWidth / l) * Math.floor(sheetLength / w)
+            );
+        } else {
+            piecesPerSheet = Math.floor(sheetWidth / w) * Math.floor(sheetLength / l);
+        }
+
+        const sheetsNeeded = Math.ceil(qty / piecesPerSheet);
+
+        document.getElementById('lpp').textContent = piecesPerSheet;
+        document.getElementById('pn').textContent = sheetsNeeded;
+    });
+
+    // Funcionalidad de la calculadora de Volumen
+    const volumenCalcMode = document.getElementById('volumenCalcMode');
+    const volumenByDimensions = document.getElementById('volumenByDimensions');
+    const volumenByBags = document.getElementById('volumenByBags');
+
+    volumenCalcMode.addEventListener('change', () => {
+        if (volumenCalcMode.value === 'by-dimensions') {
+            volumenByDimensions.style.display = 'block';
+            volumenByBags.style.display = 'none';
+        } else {
+            volumenByDimensions.style.display = 'none';
+            volumenByBags.style.display = 'block';
+        }
+    });
+
+    let itemCounter = 0;
+    const itemsContainer = document.getElementById('items');
+
+    function updateTotals() {
+        let totalM3 = 0;
+        let totalPeso = 0;
+        document.querySelectorAll('.item-card').forEach(item => {
+            const width = parseFloat(item.querySelector('.item-width').value) / 1000 || 0;
+            const length = parseFloat(item.querySelector('.item-length').value) / 1000 || 0;
+            const height = parseFloat(item.querySelector('.item-height').value) / 1000 || 0;
+            const density = parseFloat(item.querySelector('.item-density').value) || 0;
+            const qty = parseInt(item.querySelector('.item-qty').value) || 0;
+
+            const volume = width * length * height * qty;
+            const weight = volume * density;
+
+            totalM3 += volume;
+            totalPeso += weight;
+        });
+        document.getElementById('totalM3Items').textContent = totalM3.toFixed(3);
+        document.getElementById('totalPeso').textContent = totalPeso.toFixed(2);
+    }
+    document.getElementById('addItem').addEventListener('click', () => {
+        itemCounter++;
+        const newItem = document.createElement('div');
+        newItem.classList.add('item-card');
+        newItem.innerHTML = `
+            <h3>Item #${itemCounter}</h3>
+            <div class="form-grid">
+                <div class="field"><label>Ancho (mm)</label><input type="number" class="item-width"></div>
+                <div class="field"><label>Largo (mm)</label><input type="number" class="item-length"></div>
+                <div class="field"><label>Altura (mm)</label><input type="number" class="item-height"></div>
+                <div class="field"><label>Densidad (kg/m³)</label><input type="number" class="item-density"></div>
+                <div class="field"><label>Cantidad</label><input type="number" class="item-qty"></div>
+            </div>
+        `;
+        itemsContainer.appendChild(newItem);
+        newItem.querySelectorAll('input').forEach(input => {
+            input.addEventListener('input', updateTotals);
+        });
+    });
+
+    document.getElementById('calcBagsVolumeBtn').addEventListener('click', () => {
+        const greenBags = parseInt(document.getElementById('greenBags').value) || 0;
+        const blueBags = parseInt(document.getElementById('blueBags').value) || 0;
+        const isocretBagsQty = parseInt(document.getElementById('isocretBagsQty').value) || 0;
+        const totalM3 = (greenBags * 0.11) + (blueBags * 0.185) + (isocretBagsQty * 0.10);
+        document.getElementById('totalM3Bags').textContent = totalM3.toFixed(3);
+    });
+
+    // Funcionalidad de la calculadora de Granulado
+    document.getElementById('calcBagsFromAreaBtn').addEventListener('click', () => {
+        const area = parseFloat(document.getElementById('areaM2').value) || 0;
+        const minThickness = parseFloat(document.getElementById('minThickness').value) / 100 || 0;
+        const maxThickness = parseFloat(document.getElementById('maxThickness').value) / 100 || 0;
+
+        const avgThickness = (minThickness + maxThickness) / 2;
+        const totalVolume = area * avgThickness;
+        const bagsNeeded = Math.ceil(totalVolume / 0.11);
+        const bagsNeededBlue = Math.ceil(totalVolume / 0.185);
+
+        document.getElementById('totalEspesorPromedio').textContent = (avgThickness * 100).toFixed(2);
+        document.getElementById('totalVolumenCalculado').textContent = totalVolume.toFixed(3);
+        document.getElementById('bagsGreen').textContent = bagsNeeded;
+        document.getElementById('bagsBlue').textContent = bagsNeededBlue;
+    });
+
+    // Funcionalidad de la calculadora de Media Caña
+    let mcItemCounter = 0;
+    const mcItemsContainer = document.getElementById('mcItems');
+    
+    function renderMCItems() {
+      mcItemsContainer.innerHTML = '';
+      mcHistory.forEach((item, index) => {
+        const itemDiv = document.createElement('div');
+        itemDiv.classList.add('item-card');
+        itemDiv.innerHTML = `
+          <h3>Item #${index + 1}</h3>
+          <p><strong>Dimensiones:</strong> L${item.length}, ø${item.diameter}, Cantidad: ${item.qty}</p>
+          <p><strong>Volumen:</strong> ${item.volume.toFixed(3)} m³ | <strong>Peso:</strong> ${item.weight.toFixed(2)} kg</p>
+          <div class="actions">
+            <button class="action-btn action-btn-danger" onclick="deleteMCItem(${index})">Eliminar</button>
+          </div>
+        `;
+        mcItemsContainer.appendChild(itemDiv);
+      });
+      updateMCTotals();
+    }
+    window.deleteMCItem = (index) => {
+      mcHistory.splice(index, 1);
+      saveData();
+      renderMCItems();
+    };
+    function updateMCTotals() {
+      const totalVolume = mcHistory.reduce((sum, item) => sum + item.volume, 0);
+      const totalWeight = mcHistory.reduce((sum, item) => sum + item.weight, 0);
+      document.getElementById('volMC').textContent = totalVolume.toFixed(3);
+      document.getElementById('pesoMC').textContent = totalWeight.toFixed(2);
+    }
+    document.getElementById('addMCItem').addEventListener('click', () => {
+        // Lógica para añadir ítem de media caña
+        const length = parseFloat(prompt("Ingrese el largo (m):"));
+        const diameter = parseFloat(prompt("Ingrese el diámetro (mm):"));
+        const qty = parseInt(prompt("Ingrese la cantidad:"));
+        
+        if (isNaN(length) || isNaN(diameter) || isNaN(qty) || length <= 0 || diameter <= 0 || qty <= 0) {
+            alert("Por favor, ingrese valores válidos.");
+            return;
+        }
+
+        const radius = (diameter / 1000) / 2; // Convertir a metros y obtener radio
+        const volume = (Math.PI * Math.pow(radius, 2) * length / 2) * qty;
+        const density = 15; // kg/m³
+        const weight = volume * density;
+
+        mcHistory.push({ length, diameter, qty, volume, weight });
+        saveData();
+        renderMCItems();
+    });
+
+    // Funcionalidad de la calculadora de EIFS
+    document.getElementById('calcEifsBtn').addEventListener('click', () => {
+      const area = parseFloat(document.getElementById('eifsArea').value) || 0;
+      const corners = parseFloat(document.getElementById('eifsCorners').value) || 0;
+      const startProfiles = parseFloat(document.getElementById('eifsStartProfiles').value) || 0;
+
+      const planchas = Math.ceil(area / 1); // 1 plancha = 1m²
+      const malla = area * 1.1;
+      const adhesivo = area * 5; // 5kg/m²
+      const tacos = area * 6; // 6 tacos/m²
+
+      document.getElementById('eifsPlanchas').textContent = planchas;
+      document.getElementById('eifsMalla').textContent = malla.toFixed(2);
+      document.getElementById('eifsAdhesivo').textContent = adhesivo.toFixed(2);
+      document.getElementById('eifsTacos').textContent = tacos;
+    });
+
+    // Funcionalidad de la calculadora de Flete
+    document.getElementById('calcFleteBtn').addEventListener('click', () => {
+      // Lógica de cálculo de flete (asume una fórmula simple)
+      const volumen = parseFloat(document.getElementById('fleteVolumen').value) || 0;
+      const costo = volumen * 5000; // Ejemplo de tarifa
+      document.getElementById('fleteCosto').textContent = `$${costo.toLocaleString('es-AR')}`;
+    });
+    document.getElementById('openMapsBtn').addEventListener('click', () => {
+        const address = document.getElementById('fleteDireccionB').value;
+        if (address) {
+            window.open(`https://www.google.com/maps/dir/?api=1&origin=Telgopor&destination=${encodeURIComponent(address)}`, '_blank');
+        } else {
+            alert("Por favor, ingrese una dirección de destino.");
+        }
+    });
+    // Funcionalidad del Flete en el overlay
+    document.getElementById('fleteBtn').addEventListener('click', () => {
+        const overlay = document.getElementById('fleteOverlay');
+        overlay.style.display = 'flex';
+        setTimeout(() => overlay.classList.add('active'), 10);
+    });
+    document.getElementById('closeFletePanel').addEventListener('click', () => {
+        const overlay = document.getElementById('fleteOverlay');
+        overlay.classList.remove('active');
+        setTimeout(() => overlay.style.display = 'none', 400);
+    });
+    document.getElementById('calcFleteOverlayBtn').addEventListener('click', () => {
+      const volumen = parseFloat(document.getElementById('fleteVolumenOverlay').value) || 0;
+      const costo = volumen * 5000; // Ejemplo de tarifa
+      document.getElementById('fleteCostoOverlay').textContent = `$${costo.toLocaleString('es-AR')}`;
+    });
+    document.getElementById('openMapsOverlayBtn').addEventListener('click', () => {
+        const address = document.getElementById('fleteDireccionBOverlay').value;
+        if (address) {
+            window.open(`https://www.google.com/maps/dir/?api=1&origin=Telgopor&destination=${encodeURIComponent(address)}`, '_blank');
+        } else {
+            alert("Por favor, ingrese una dirección de destino.");
+        }
+    });
+
+    // Funcionalidad de la calculadora de Embalajes
+    let bagItemsCounter = 0;
+    const bagItemsContainer = document.getElementById('bagItems');
+    
+    function renderBagItems() {
+      bagItemsContainer.innerHTML = '';
+      bagHistory.forEach((item, index) => {
+        const itemDiv = document.createElement('div');
+        itemDiv.classList.add('item-card');
+        itemDiv.innerHTML = `
+          <h3>Caja #${index + 1}</h3>
+          <p><strong>Dimensiones:</strong> L${item.length} x A${item.width} x H${item.height}</p>
+          <p><strong>Peso Bruto:</strong> ${item.grossWeight.toFixed(2)} kg | <strong>Peso Neto:</strong> ${item.netWeight.toFixed(2)} kg</p>
+          <div class="actions">
+            <button class="action-btn action-btn-danger" onclick="deleteBagItem(${index})">Eliminar</button>
+          </div>
+        `;
+        bagItemsContainer.appendChild(itemDiv);
+      });
+      updateBagTotals();
+      generateCuttingCode();
+    }
+    window.deleteBagItem = (index) => {
+      bagHistory.splice(index, 1);
+      saveData();
+      renderBagItems();
+    };
+
+    function updateBagTotals() {
+      const totalGrossWeight = bagHistory.reduce((sum, item) => sum + item.grossWeight, 0);
+      const totalNetWeight = bagHistory.reduce((sum, item) => sum + item.netWeight, 0);
+      document.getElementById('totalBagPeso').textContent = totalGrossWeight.toFixed(2);
+      document.getElementById('totalBagPesoMuestra').textContent = totalNetWeight.toFixed(2);
+    }
+    
+    function generateCuttingCode() {
+        const code = bagHistory.map((item, index) => {
+            const length = item.length;
+            const width = item.width;
+            const height = item.height;
+            const thickness = 25; // Asumimos un espesor de 25mm para el embalaje
+            return `
+;CAJA #${index + 1}
+M3 S${thickness} ${length} ${width}
+M3 S${thickness} ${length} ${height}
+M3 S${thickness} ${length} ${height}
+M3 S${thickness} ${width} ${height}
+M3 S${thickness} ${width} ${height}
+M3 S${thickness} ${length} ${width}`;
+        }).join('\n\n');
+        document.getElementById('cuttingCode').value = code.trim();
+    }
+
+    document.getElementById('addBagItem').addEventListener('click', () => {
+        const length = parseFloat(prompt("Ingrese el largo (mm):"));
+        const width = parseFloat(prompt("Ingrese el ancho (mm):"));
+        const height = parseFloat(prompt("Ingrese la altura (mm):"));
+        const netWeight = parseFloat(prompt("Ingrese el peso neto del producto (kg):"));
+
+        if (isNaN(length) || isNaN(width) || isNaN(height) || isNaN(netWeight) || length <= 0 || width <= 0 || height <= 0 || netWeight < 0) {
+            alert("Por favor, ingrese valores válidos.");
+            return;
+        }
+
+        const densityTelgopor = 15; // kg/m³
+        const thickness = 25 / 1000; // 25mm en metros
+        
+        const volumeTelgopor = (
+            2 * ((length / 1000) * (width / 1000) * thickness) +
+            2 * ((length / 1000) * (height / 1000) * thickness) +
+            2 * ((width / 1000) * (height / 1000) * thickness)
+        );
+        
+        const weightTelgopor = volumeTelgopor * densityTelgopor;
+        const grossWeight = netWeight + weightTelgopor;
+
+        bagHistory.push({ length, width, height, netWeight, grossWeight });
+        saveData();
+        renderBagItems();
+    });
+
+    document.getElementById('clearBagItems').addEventListener('click', () => {
+        showConfirmationModal('¿Limpiar datos?', 'Se borrarán todos los ítems de la calculadora de embalajes. Esta acción no se puede deshacer.', (confirmed) => {
+            if (confirmed) {
+                bagHistory = [];
+                saveData();
+                renderBagItems();
+            }
+        });
+    });
+
+    document.getElementById('copyToClipboard').addEventListener('click', () => {
+        const cuttingCodeTextarea = document.getElementById('cuttingCode');
+        cuttingCodeTextarea.select();
+        document.execCommand('copy');
+        alert("Código de corte copiado al portapapeles.");
+    });
+    
+    document.getElementById('exportToDxf').addEventListener('click', () => {
+        const code = document.getElementById('cuttingCode').value;
+        const blob = new Blob([code], { type: 'text/plain;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'cutting_code.dxf';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+    });
+
+    // Funcionalidad de la calculadora de Concre Haus
+    const concrehausCalcMode = document.getElementById('concrehausCalcMode');
+    const concrehausByArea = document.getElementById('concrehausByArea');
+    const concrehausByPanels = document.getElementById('concrehausByPanels');
+
+    concrehausCalcMode.addEventListener('change', () => {
+        if (concrehausCalcMode.value === 'by-area') {
+            concrehausByArea.style.display = 'grid';
+            concrehausByPanels.style.display = 'none';
+        } else {
+            concrehausByArea.style.display = 'none';
+            concrehausByPanels.style.display = 'grid';
+        }
+    });
+
+    document.getElementById('calcConcrehausBtn').addEventListener('click', () => {
+      const largo = parseFloat(document.getElementById('concrehausLargo').value) / 1000 || 0;
+      const ancho = parseFloat(document.getElementById('concrehausAncho').value) / 1000 || 0;
+      const espesor = parseFloat(document.getElementById('concrehausEspesor').value) / 1000 || 0;
+      const densidad = parseFloat(document.getElementById('concrehausDensidad').value) || 0;
+
+      let paneles;
+      if (concrehausCalcMode.value === 'by-area') {
+        const area = parseFloat(document.getElementById('concrehausArea').value) || 0;
+        const areaPanel = largo * ancho;
+        paneles = Math.ceil(area / areaPanel);
+      } else {
+        paneles = parseFloat(document.getElementById('concrehausPanelQty').value) || 0;
+      }
+
+      const volumenTotal = paneles * largo * ancho * espesor;
+      const pesoTotal = volumenTotal * densidad;
+      const malla = paneles * (largo * ancho * 2) * 1.1; // 2 caras por panel + 10% de desperdicio
+      const adhesivo = paneles * (largo * ancho * 2) * 5; // 5 kg/m²
+
+      document.getElementById('concrehausPanels').textContent = paneles;
+      document.getElementById('concrehausVolumen').textContent = volumenTotal.toFixed(3);
+      document.getElementById('concrehausPeso').textContent = pesoTotal.toFixed(2);
+      document.getElementById('concrehausMalla').textContent = malla.toFixed(2);
+      document.getElementById('concrehausAdhesivo').textContent = adhesivo.toFixed(2);
+    });
+    
+    // Funcionalidad de la calculadora ISOLTECO
+    document.getElementById('calcIsoltecoBtn').addEventListener('click', () => {
+        const area = parseFloat(document.getElementById('isoltecoArea').value) || 0;
+        const thickness = parseFloat(document.getElementById('isoltecoThickness').value) / 100 || 0;
+        
+        if (area <= 0 || thickness <= 0) {
+            alert("Por favor, ingrese valores válidos.");
+            return;
+        }
+
+        const bagsNeeded = Math.ceil(area * thickness / 0.05);
+        document.getElementById('isoltecoBags').textContent = bagsNeeded;
+        document.getElementById('isoltecoExplanation').textContent = `
+            Área: ${area.toFixed(2)} m²
+            Espesor: ${(thickness * 100).toFixed(2)} cm
+            Volumen calculado: ${(area * thickness).toFixed(3)} m³
+            Cada bolsa de ISOLTECO rinde 0.05 m³ para revoque proyectable.
+            Bolsas: ${bagsNeeded}
+        `;
+    });
+
+    // Funcionalidad de la calculadora ISOCRET
+    document.getElementById('calcIsocretBtn').addEventListener('click', () => {
+        const area = parseFloat(document.getElementById('isocretArea').value) || 0;
+        const thickness = parseFloat(document.getElementById('isocretThickness').value) / 100 || 0;
+        const price = parseFloat(document.getElementById('isocretPrice').value) || 0;
+
+        if (area <= 0 || thickness <= 0 || price <= 0) {
+            alert("Por favor, ingrese valores válidos.");
+            return;
+        }
+
+        const bagsNeeded = Math.ceil(area * thickness / 0.10);
+        const totalCost = bagsNeeded * price;
+
+        document.getElementById('isocretBags').textContent = bagsNeeded;
+        document.getElementById('isocretCost').textContent = `$${totalCost.toLocaleString('es-AR')}`;
+        document.getElementById('isocretExplanation').textContent = `
+            Área: ${area.toFixed(2)} m²
+            Espesor: ${(thickness * 100).toFixed(2)} cm
+            Volumen calculado: ${(area * thickness).toFixed(3)} m³
+            Cada bolsa de ISOCRET rinde 0.10 m³ para revoque, lo que equivale a 10cm de espesor para 1m².
+            Bolsas necesarias: ${bagsNeeded}
+        `;
+    });
+
+    // Funcionalidad de Historial
+    const historyList = document.getElementById('historyList');
+    function renderHistory() {
+        historyList.innerHTML = '';
+        if (history.length === 0) {
+            historyList.innerHTML = '<p style="text-align:center; color: var(--text-muted);">No hay historial de cálculos.</p>';
+            return;
+        }
+        history.forEach(item => {
+            const historyItem = document.createElement('div');
+            historyItem.classList.add('history-item');
+            historyItem.innerHTML = `
+                <button class="history-item-delete" data-id="${item.timestamp}">×</button>
+                <p><strong>Cálculo:</strong> ${item.type}</p>
+                <p><strong>Detalles:</strong> ${item.details}</p>
+                <p><strong>Resultado:</strong> ${item.result}</p>
+                <p style="font-size: 0.8em; color: var(--text-muted);">Guardado: ${new Date(item.timestamp).toLocaleString()}</p>
+            `;
+            historyList.appendChild(historyItem);
+        });
+        document.querySelectorAll('.history-item-delete').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const timestamp = parseInt(e.target.dataset.id);
+                showConfirmationModal('¿Borrar cálculo?', 'Esta acción no se puede deshacer.', (confirmed) => {
+                    if (confirmed) {
+                        history = history.filter(h => h.timestamp !== timestamp);
+                        saveData();
+                        renderHistory();
+                    }
+                });
+            });
+        });
+    }
+
+    document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+        showConfirmationModal('¿Borrar historial?', 'Se borrarán todos los cálculos guardados. Esta acción no se puede deshacer.', (confirmed) => {
+            if (confirmed) {
+                history = [];
+                saveData();
+                renderHistory();
+            }
+        });
+    });
+
+    // Funcionalidad de Pedidos
+    
+    function renderPedidosCalendar() {
+      const today = new Date();
+      const year = today.getFullYear();
+      const month = today.getMonth();
+
+      function generateCalendar(year, month) {
+        const firstDay = new Date(year, month, 1);
+        const lastDay = new Date(year, month + 1, 0);
+        const daysInMonth = lastDay.getDate();
+        
+        document.getElementById('currentMonthYear').textContent = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' }).format(firstDay);
+        
+        const daysGrid = document.getElementById('daysGrid');
+        daysGrid.innerHTML = '';
+        
+        let startDay = firstDay.getDay();
+        startDay = startDay === 0 ? 6 : startDay - 1;
+
+        for (let i = 0; i < startDay; i++) {
+          const emptyDay = document.createElement('div');
+          emptyDay.classList.add('day', 'is-disabled');
+          daysGrid.appendChild(emptyDay);
+        }
+
+        for (let day = 1; day <= daysInMonth; day++) {
+          const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+          const dayDiv = document.createElement('div');
+          dayDiv.classList.add('day');
+          dayDiv.textContent = day;
+          
+          if (day === today.getDate() && month === today.getMonth() && year === today.getFullYear()) {
+            dayDiv.classList.add('is-today');
+          }
+
+          if (pedidosCalendarData[dateStr]) {
+            pedidosCalendarData[dateStr].forEach(pedido => {
+              const marker = document.createElement('span');
+              marker.classList.add('pedido-marker', pedido.estado);
+              dayDiv.appendChild(marker);
+            });
+          }
+          
+          daysGrid.appendChild(dayDiv);
+        }
+      }
+      generateCalendar(year, month);
+    }
+
+    function renderPedidosList() {
+      const listContainer = document.getElementById('pedidosList');
+      listContainer.innerHTML = '';
+      if (pedidosList.length === 0) {
+        listContainer.innerHTML = '<p style="text-align:center; color: var(--text-muted);">No hay pedidos para este mes.</p>';
+        return;
+      }
+      
+      const currentMonth = new Date().getMonth();
+      const filteredPedidos = pedidosList.filter(p => new Date(p.fecha).getMonth() === currentMonth);
+      
+      if (filteredPedidos.length === 0) {
+        listContainer.innerHTML = '<p style="text-align:center; color: var(--text-muted);">No hay pedidos para este mes.</p>';
+        return;
+      }
+
+      filteredPedidos.forEach((pedido, index) => {
+        const pedidoDiv = document.createElement('div');
+        pedidoDiv.classList.add('pedido-item', pedido.estado);
+        pedidoDiv.innerHTML = `
+          <h4>${pedido.descripcion}</h4>
+          <p><strong>Cliente:</strong> ${pedido.cliente}</p>
+          <p><strong>Fecha de Entrega:</strong> ${pedido.fecha}</p>
+          <p><strong>Estado:</strong> <span class="status ${pedido.estado}">${pedido.estado}</span></p>
+          <div class="actions">
+              <button class="action-btn" onclick="openWhatsApp('${pedido.telefono}', '${pedido.descripcion}')">WhatsApp</button>
+              <button class="action-btn" onclick="editPedido(${index})">Editar</button>
+              <button class="action-btn action-btn-danger" onclick="deletePedido(${index})">Eliminar</button>
+          </div>
+        `;
+        listContainer.appendChild(pedidoDiv);
+      });
+    }
+    
+    window.openWhatsApp = (phone, description) => {
+        const message = encodeURIComponent(`Hola, ${description}. ¡Te escribo desde Telgopor!`);
+        window.open(`https://wa.me/${phone}?text=${message}`, '_blank');
+    };
+    window.deletePedido = (index) => {
+        showConfirmationModal('¿Borrar pedido?', 'Esta acción no se puede deshacer.', (confirmed) => {
+            if (confirmed) {
+                pedidosList.splice(index, 1);
+                saveData();
+                renderPedidosList();
+                renderPedidosCalendar();
+            }
+        });
+    };
+    
+    document.getElementById('addPedidoBtn').addEventListener('click', () => {
+        const cliente = document.getElementById('pedidoCliente').value;
+        const telefono = document.getElementById('pedidoTelefono').value;
+        const descripcion = document.getElementById('pedidoDescripcion').value;
+        const fecha = document.getElementById('pedidoFecha').value;
+        const estado = document.getElementById('pedidoEstado').value;
+        const urgencia = document.getElementById('pedidoUrgencia').value;
+
+        if (!cliente || !fecha) {
+            alert("Por favor, complete los campos Cliente y Fecha de entrega.");
+            return;
+        }
+
+        const newPedido = {
+            id: Date.now(),
+            cliente,
+            telefono,
+            descripcion,
+            fecha,
+            estado,
+            urgencia
+        };
+
+        pedidosList.push(newPedido);
+
+        const dateKey = newPedido.fecha;
+        if (!pedidosCalendarData[dateKey]) {
+            pedidosCalendarData[dateKey] = [];
+        }
+        pedidosCalendarData[dateKey].push(newPedido);
+
+        saveData();
+        renderPedidosList();
+        renderPedidosCalendar();
+
+        // Limpiar campos
+        document.getElementById('pedidoCliente').value = '';
+        document.getElementById('pedidoTelefono').value = '';
+        document.getElementById('pedidoDescripcion').value = '';
+        document.getElementById('pedidoFecha').value = '';
+        document.getElementById('pedidoEstado').value = 'pendiente';
+        document.getElementById('pedidoUrgencia').value = 'baja';
+        checkAndShowPendingNotifications();
+    });
+
+    function checkAndShowPendingNotifications() {
+        const hasPending = pedidosList.some(p => p.estado === 'pendiente' && new Date(p.fecha) <= new Date());
+        const notificationBanner = document.getElementById('pending-notification');
+        if (hasPending) {
+            notificationBanner.textContent = "⚠️ ¡Hay pedidos pendientes vencidos!";
+            notificationBanner.style.display = 'block';
+        } else {
+            notificationBanner.style.display = 'none';
+        }
+    }
+
+
+    // Funcionalidad de Clientes
+    let editingClientIndex = null;
+    const clientFormTitle = document.querySelector('#clientes .card-title');
+    const addClientBtn = document.getElementById('addClientBtn');
+    const cancelEditClientBtn = document.getElementById('cancelEditClientBtn');
+    const clientListContainer = document.getElementById('clientList');
+    
+    function renderClients(clientArray) {
+        clientListContainer.innerHTML = '';
+        if (clientArray.length === 0) {
+            clientListContainer.innerHTML = '<p style="text-align:center; color: var(--text-muted);">No hay clientes registrados.</p>';
+            return;
+        }
+        clientArray.forEach((client, index) => {
+            const clientDiv = document.createElement('div');
+            clientDiv.classList.add('item-card');
+            clientDiv.innerHTML = `
+                <h3>${client.name}</h3>
+                <p><strong>Teléfono:</strong> ${client.phone || 'N/A'}</p>
+                <p><strong>Descripción:</strong> ${client.description || 'N/A'}</p>
+                <div class="actions">
+                    <button class="action-btn" onclick="openWhatsAppClient('${client.phone}', '${client.message}')">WhatsApp</button>
+                    <button class="action-btn" onclick="editClient(${index})">Editar</button>
+                    <button class="action-btn action-btn-danger" onclick="deleteClient(${index})">Eliminar</button>
+                </div>
+            `;
+            clientListContainer.appendChild(clientDiv);
+        });
+    }
+
+    function populateClientDatalist() {
+      pedidosClientDatalist.innerHTML = '';
+      clients.forEach(client => {
+          const option = document.createElement('option');
+          option.value = client.name;
+          pedidosClientDatalist.appendChild(option);
+      });
+    }
+
+    window.openWhatsAppClient = (phone, message) => {
+        const encodedMessage = encodeURIComponent(message || '');
+        if (phone) {
+            window.open(`https://wa.me/${phone}?text=${encodedMessage}`, '_blank');
+        } else {
+            alert("Este cliente no tiene un número de teléfono registrado.");
+        }
+    };
+    
+    window.editClient = (index) => {
+        editingClientIndex = index;
+        const client = clients[index];
+        document.getElementById('clientName').value = client.name;
+        document.getElementById('clientPhone').value = client.phone;
+        document.getElementById('clientDescription').value = client.description;
+        document.getElementById('clientMessage').value = client.message;
+        
+        clientFormTitle.textContent = 'Editar Cliente';
+        addClientBtn.textContent = 'Guardar Cambios';
+        cancelEditClientBtn.style.display = 'inline-block';
+    };
+
+    window.deleteClient = (index) => {
+        showConfirmationModal('¿Borrar cliente?', 'Esta acción no se puede deshacer.', (confirmed) => {
+            if (confirmed) {
+                clients.splice(index, 1);
+                saveData();
+                renderClients(clients);
+                populateClientDatalist();
+            }
+        });
+    };
+
+    document.getElementById('addClientBtn').addEventListener('click', () => {
+        const name = document.getElementById('clientName').value.trim();
+        const phone = document.getElementById('clientPhone').value.trim();
+        const description = document.getElementById('clientDescription').value.trim();
+        const message = document.getElementById('clientMessage').value.trim();
+
+        if (!name) {
+            alert("Por favor, ingrese el nombre del cliente.");
+            return;
+        }
+
+        const newClient = { name, phone, description, message };
+
+        if (editingClientIndex !== null) {
+            clients[editingClientIndex] = newClient;
+            editingClientIndex = null;
+            clientFormTitle.textContent = 'Gestión de Clientes';
+            addClientBtn.textContent = 'Agregar Cliente';
+            cancelEditClientBtn.style.display = 'none';
+        } else {
+            clients.push(newClient);
+        }
+
+        saveData();
+        renderClients(clients);
+        populateClientDatalist();
+        
+        // Limpiar formulario
+        document.getElementById('clientName').value = '';
+        document.getElementById('clientPhone').value = '';
+        document.getElementById('clientDescription').value = '';
+        document.getElementById('clientMessage').value = '';
+    });
+
+    document.getElementById('cancelEditClientBtn').addEventListener('click', () => {
+        editingClientIndex = null;
+        clientFormTitle.textContent = 'Gestión de Clientes';
+        addClientBtn.textContent = 'Agregar Cliente';
+        cancelEditClientBtn.style.display = 'none';
+        // Limpiar formulario
+        document.getElementById('clientName').value = '';
+        document.getElementById('clientPhone').value = '';
+        document.getElementById('clientDescription').value = '';
+        document.getElementById('clientMessage').value = '';
+    });
+
+    document.getElementById('clientSearch').addEventListener('input', (e) => {
+        const searchTerm = e.target.value.toLowerCase();
+        const filteredClients = clients.filter(client => 
+            client.name.toLowerCase().includes(searchTerm) || 
+            (client.phone && client.phone.includes(searchTerm))
+        );
+        renderClients(filteredClients);
+    });
+
+    // Funciones para guardar y cargar datos
+    async function loadData() {
+        try {
+            const response = await fetch('/api/data');
+            if (!response.ok) {
+                throw new Error('Error en la red al cargar los datos');
+            }
+            const data = await response.json();
+            
+            history = data.history || [];
+            pedidosCalendarData = data.pedidosCalendarData || {};
+            pedidosList = data.pedidosList || [];
+            clients = data.clients || [];
+            mcHistory = data.mcHistory || [];
+            bagHistory = data.bagHistory || [];
+
+        } catch (error) {
+            console.error('Error al cargar los datos:', error);
+        }
+    }
+
+    async function saveData() {
+        const dataToSave = {
+            history: history,
+            pedidosCalendarData: pedidosCalendarData,
+            pedidosList: pedidosList,
+            clients: clients,
+            mcHistory: mcHistory,
+            bagHistory: bagHistory,
+        };
+
+        try {
+            const response = await fetch('/api/data', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(dataToSave),
+            });
+
+            if (!response.ok) {
+                throw new Error('Error en la red al guardar los datos');
+            }
+            console.log('Datos guardados en el servidor.');
+        } catch (error) {
+            console.error('Error al guardar los datos:', error);
+        }
+    }
+
+    // Funcionalidad para el Dólar
+    async function fetchDollarQuote() {
+        const dollarValueSpan = document.getElementById('dollarValue');
+        try {
+            const response = await fetch('https://api.bluelytics.com.ar/v2/latest');
+            const data = await response.json();
+            const officialDollar = data.oficial.value_sell;
+            dollarValueSpan.textContent = `$${officialDollar.toLocaleString('es-AR')}`;
+        } catch (error) {
+            console.error('Error fetching dollar quote:', error);
+            dollarValueSpan.textContent = 'Error';
+        }
+    }
+    
+    document.getElementById('refreshDollarBtn').addEventListener('click', fetchDollarQuote);
+
+    // Inicialización
+    window.onload = async () => {
+        await loadData();
+        renderHistory();
+        renderPedidosCalendar();
+        renderPedidosList();
+        checkAndShowPendingNotifications();
+        updateTotals();
+        updateMCTotals();
+        updateBagTotals();
+        fetchDollarQuote();
+        // Cargar y renderizar clientes
+        renderClients(clients);
+        populateClientDatalist();
+    };
+  </script>
+</body>
+</html>
